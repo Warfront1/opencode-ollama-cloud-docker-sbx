@@ -23,7 +23,7 @@ The key stays in your OS keychain; the sandbox proxy injects it into requests to
 
 ```shell
 # Tip: Change Directory (cd) to the directory where you want to run the Agent prior to running the command below
-sbx run opencode --kit docker.io/warfront1ocds/opencode-ollama-cloud-docker-sbx-mixin:latest
+sbx run opencode --kit docker.io/warfront1ococds/opencode-ollama-cloud-docker-sbx-mixin:latest
 ```
 You'll be prompted once to approve the mixin's credential request. Approve it.
 
@@ -31,7 +31,7 @@ You'll be prompted once to approve the mixin's credential request. Approve it.
 <summary>Optional: Use a different default model</summary>
 
 ```shell
-sbx run opencode --kit docker.io/warfront1ocds/opencode-ollama-cloud-docker-sbx-mixin:latest --kit-arg model=ollama-cloud/glm-5.3
+sbx run opencode --kit docker.io/warfront1ococds/opencode-ollama-cloud-docker-sbx-mixin:latest --kit-arg model=ollama-cloud/glm-5.3
 ```
 
 </details>

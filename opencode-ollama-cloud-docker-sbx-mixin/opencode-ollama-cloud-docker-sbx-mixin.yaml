@@ -6,7 +6,7 @@ description: >-
   Wires OpenCode with Ollama Cloud as a mixin — the ollama-cloud provider
   credential, the API endpoint's egress, and a default model. Layer it
   onto the opencode workload.
-sourceUrl: https://github.com/warfront1oc/opencode-ollama-cloud-docker-sbx
+sourceUrl: https://github.com/Warfront1/opencode-ollama-cloud-docker-sbx
 version: "1.0.0"
 
 provides: ["ollama-cloud"]
