@@ -1,0 +1,73 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: OpenCode (Ollama Cloud)
+description: >-
+  Wires OpenCode with Ollama Cloud as a mixin — the ollama-cloud provider
+  credential, the API endpoint's egress, and a default model. Layer it
+  onto the opencode workload.
+sourceUrl: https://github.com/Warfront1/opencode-ollama-cloud-docker-sbx
+version: "1.0.0"
+
+provides: ["ollama-cloud"]
+requires: ["opencode"]
+
+args:
+  model:
+    default: "ollama-cloud/glm-5.3-flash"
+    pattern: '^([A-Za-z0-9._-]+/[A-Za-z0-9._/:-]+)?$'
+    description: OpenCode model as provider/model (opencode.json `model`); empty keeps the CLI default
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - ollama.com:443
+          - "*.ollama.com:443"
+  - type: com.docker.sandbox/credential@1
+    optional: true
+    description: Ollama Cloud API access
+    config:
+      service: ollama-cloud
+      phase: runtime
+      apiKey:
+        # OpenCode's ollama-cloud provider reads this variable natively. The
+        # container only ever sees the proxy-managed sentinel; the real key
+        # stays on the host and is substituted into requests to ollama.com.
+        name: OLLAMA_API_KEY
+        proxyManaged: true
+        inject:
+          - {domain: ollama.com, header: Authorization, format: "Bearer %s"}
+
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        # Mirrors the official opencode workload's own `model` kit-arg hook:
+        # a jq merge that never truncates opencode.json and leaves every
+        # other key — including the MCP gateway entry the workload's startup
+        # hook writes — intact. Runs once, at sandbox creation.
+        - command: |
+            set -e
+            model='${{ kit.args.model }}'
+            [ -n "$model" ] || exit 0
+            cfg=/home/agent/.config/opencode/opencode.json
+            [ -s "$cfg" ] || echo '{}' > "$cfg"
+            tmp=$(mktemp "$cfg.XXXXXX")
+            trap 'rm -f "$tmp"' EXIT
+            jq --arg model "$model" '.model = $model' "$cfg" > "$tmp"
+            mv -f "$tmp" "$cfg"
+          user: agent
+          description: Set the default OpenCode model to Ollama Cloud
+
+  - type: com.docker.sandbox/agent-context@1
+    config:
+      content: |
+        ## Ollama Cloud
+
+        This sandbox runs OpenCode with Ollama Cloud as its default provider
+        (`ollama-cloud/glm-5.3-flash`); model requests go to
+        https://ollama.com/v1. `OLLAMA_API_KEY` in the sandbox is a
+        proxy-managed sentinel, not the real key — the host-side proxy
+        substitutes the real credential into requests to ollama.com. Never
+        ask the user for their API key; it is already wired.

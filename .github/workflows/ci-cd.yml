@@ -7,7 +7,7 @@ on:
     branches: ["main"]
 
 env:
-  DOCKER_REPO: ${{ vars.DOCKER_USERNAME }}/opencode-ollama-cloud-docker-sbx
+  DOCKER_REPO: ${{ vars.DOCKER_USERNAME }}/opencode-ollama-cloud-docker-sbx-mixin
 
 jobs:
   build_and_deploy:
@@ -32,12 +32,14 @@ jobs:
             SHORT_SHA=${GITHUB_SHA::7}
             docker buildx build \
               --platform linux/amd64,linux/arm64 \
+              -f opencode-ollama-cloud-docker-sbx-mixin/opencode-ollama-cloud-docker-sbx-mixin.yaml \
               -t ${DOCKER_REPO}:sha-${SHORT_SHA} \
               -t ${DOCKER_REPO}:latest \
               --push \
-              .
+              opencode-ollama-cloud-docker-sbx-mixin
           else
             docker buildx build \
               --platform linux/amd64,linux/arm64 \
-              .
+              -f opencode-ollama-cloud-docker-sbx-mixin/opencode-ollama-cloud-docker-sbx-mixin.yaml \
+              opencode-ollama-cloud-docker-sbx-mixin
           fi
