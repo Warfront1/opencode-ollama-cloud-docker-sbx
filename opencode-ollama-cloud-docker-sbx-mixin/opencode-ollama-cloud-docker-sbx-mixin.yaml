@@ -4,8 +4,8 @@ kind: mixin
 displayName: OpenCode (Ollama Cloud)
 description: >-
   Wires OpenCode with Ollama Cloud as a mixin — the ollama-cloud provider
-  credential, the API endpoint's egress, and a default model. Layer it
-  onto the opencode workload.
+  credential, the API endpoint's egress, and a default model. By default,
+  restricts OpenCode to Ollama Cloud models. Layer it onto the opencode workload.
 sourceUrl: https://github.com/Warfront1/opencode-ollama-cloud-docker-sbx
 version: "1.0.0"
 
@@ -17,6 +17,10 @@ args:
     default: "ollama-cloud/glm-5.3-flash"
     pattern: '^([A-Za-z0-9._-]+/[A-Za-z0-9._/:-]+)?$'
     description: OpenCode model as provider/model (opencode.json `model`); empty keeps the CLI default
+  restrictProviders:
+    default: "true"
+    pattern: '^(true|false)$'
+    description: Restrict OpenCode to Ollama Cloud models (true by default)
 
 capabilities:
   - type: com.docker.sandbox/network-policy@1
@@ -43,22 +47,28 @@ capabilities:
   - type: com.docker.sandbox/lifecycle@1
     config:
       install:
-        # Mirrors the official opencode workload's own `model` kit-arg hook:
-        # a jq merge that never truncates opencode.json and leaves every
-        # other key — including the MCP gateway entry the workload's startup
-        # hook writes — intact. Runs once, at sandbox creation.
+        # Merge the default model and provider policy without truncating
+        # opencode.json or disturbing keys such as the MCP gateway entry.
         - command: |
             set -e
             model='${{ kit.args.model }}'
-            [ -n "$model" ] || exit 0
+            restrict_providers='${{ kit.args.restrictProviders }}'
             cfg=/home/agent/.config/opencode/opencode.json
             [ -s "$cfg" ] || echo '{}' > "$cfg"
             tmp=$(mktemp "$cfg.XXXXXX")
             trap 'rm -f "$tmp"' EXIT
-            jq --arg model "$model" '.model = $model' "$cfg" > "$tmp"
+            jq --arg model "$model" --arg restrict_providers "$restrict_providers" '
+              if $model != "" then .model = $model else . end
+              | if $restrict_providers == "true" then
+                  .policies = ((.policies // []) + [
+                    {"action":"provider.use","resource":"*","effect":"deny"},
+                    {"action":"provider.use","resource":"ollama-cloud","effect":"allow"}
+                  ])
+                else . end
+            ' "$cfg" > "$tmp"
             mv -f "$tmp" "$cfg"
           user: agent
-          description: Set the default OpenCode model to Ollama Cloud
+          description: Set the default model and optionally restrict OpenCode to Ollama Cloud
 
   - type: com.docker.sandbox/agent-context@1
     config:
@@ -66,7 +76,9 @@ capabilities:
         ## Ollama Cloud
 
         This sandbox runs OpenCode with Ollama Cloud as its default provider
-        (`ollama-cloud/glm-5.3-flash`); model requests go to
+        (`ollama-cloud/glm-5.3-flash`). By default, only Ollama Cloud models
+        are available in the model selector; pass `restrictProviders=false`
+        to the mixin to allow other providers. Model requests go to
         https://ollama.com/v1. `OLLAMA_API_KEY` in the sandbox is a
         proxy-managed sentinel, not the real key — the host-side proxy
         substitutes the real credential into requests to ollama.com. Never

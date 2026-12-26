@@ -26,12 +26,17 @@ The key stays in your OS keychain; the sandbox proxy injects it into requests to
 sbx run opencode --kit docker.io/warfront1ococds/opencode-ollama-cloud-docker-sbx-mixin:latest
 ```
 You'll be prompted once to approve the mixin's credential request. Approve it.
+By default, the mixin configures Ollama Cloud as the only available provider, so OpenCode's model selector shows only Ollama Cloud models.
 
 <details>
-<summary>Optional: Use a different default model</summary>
+<summary>Optional: Change the default model or allow other providers</summary>
 
 ```shell
+# Change the default Ollama Cloud model
 sbx run opencode --kit docker.io/warfront1ococds/opencode-ollama-cloud-docker-sbx-mixin:latest --kit-arg model=ollama-cloud/glm-5.3
+
+# Allow other providers in OpenCode's model selector
+sbx run opencode --kit docker.io/warfront1ococds/opencode-ollama-cloud-docker-sbx-mixin:latest --kit-arg restrictProviders=false
 ```
 
 </details>
